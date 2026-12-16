@@ -1,6 +1,7 @@
 import {
     Plugin,
-    PluginConfigService
+    PluginConfigService,
+    OnPluginUninstall
 } from "@wocker/core";
 import {PgSqlController} from "./controllers/PgSqlController";
 import {PgSqlService} from "./services/PgSqlService";
@@ -14,4 +15,12 @@ import {PgSqlService} from "./services/PgSqlService";
         PgSqlService
     ]
 })
-export default class PgSqlModule {}
+export default class PgSqlModule implements OnPluginUninstall {
+    public constructor(
+        protected readonly pgSqlService: PgSqlService
+    ) {}
+
+    public async onPluginUninstall(): Promise<void> {
+        await this.pgSqlService.uninstall();
+    }
+}

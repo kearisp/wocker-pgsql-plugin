@@ -1,12 +1,17 @@
 import {
     AppService,
-    FileSystem,
     Injectable,
     DockerService,
     PluginConfigService,
     ProxyService,
-    LogService
+    LogService,
+    StdinService,
+    StderrService,
+    ReadStreamService,
+    WriteStreamService,
+    Optional
 } from "@wocker/core";
+import {FileSystem} from "@wocker/helpers";
 import {promptInput, promptConfirm, promptSelect} from "@wocker/prompts";
 import {drizzle} from "drizzle-orm/node-postgres";
 import {drizzle as drizzleProxy} from "drizzle-orm/pg-proxy";
@@ -18,6 +23,7 @@ import {Config, AdminConfig} from "../makes/Config";
 import {Service, ServiceProps} from "../makes/Service";
 import {PgDatabaseTable} from "../table/PgDatabaseTable";
 import {StorageType} from "../types/StorageType";
+import {PGADMIN_VOLUME} from "../env";
 
 
 @Injectable()
@@ -30,7 +36,11 @@ export class PgSqlService {
         protected readonly pluginConfigService: PluginConfigService,
         protected readonly dockerService: DockerService,
         protected readonly proxyService: ProxyService,
-        protected readonly logService: LogService
+        protected readonly logService: LogService,
+        @Optional()
+        protected readonly stdinService: StdinService = new ReadStreamService(process.stdin),
+        @Optional()
+        protected readonly stderrService: StderrService = new WriteStreamService(process.stderr)
     ) {}
 
     public get config(): Config {
@@ -745,7 +755,7 @@ export class PgSqlService {
                     ].join(";") + ";"
                 ],
                 volumes: [
-                    "wocker-pgadmin:/var/lib/pgadmin",
+                    `${PGADMIN_VOLUME}:/var/lib/pgadmin`,
                     `${this.fs.path("servers.json")}:/pgadmin4/servers.json`
                 ],
                 env: {
@@ -786,6 +796,54 @@ export class PgSqlService {
         else {
             console.info("Password skipped");
         }
+    }
+
+    public async uninstall(): Promise<void> {
+        await this.dockerService.removeContainer(this.adminContainerName);
+
+        const localServices = this.config.services.filter((service) => !service.isExternal);
+
+        for(const service of localServices) {
+            await this.dockerService.removeContainer(service.containerName);
+        }
+
+        const hasBackups = this.fs.exists("dump") && this.fs.readdir("dump").length > 0,
+              hasAdminData = await this.dockerService.hasVolume(PGADMIN_VOLUME);
+
+        if(localServices.length === 0 && !hasBackups && !hasAdminData) {
+            this.fs.rm("", {recursive: true, force: true});
+            return;
+        }
+
+        const remove = this.stdinService.isTTY && await promptConfirm({
+            message: "Remove all PostgreSQL services with their data and backups? This action cannot be undone.",
+            default: false
+        });
+
+        if(!remove) {
+            this.stderrService.write(`PostgreSQL data is kept: services storage, ${PGADMIN_VOLUME} volume and ${this.fs.path()}\n`);
+            return;
+        }
+
+        for(const service of localServices) {
+            switch(service.storage) {
+                case StorageType.VOLUME:
+                    if(service.volume === service.defaultVolume && await this.dockerService.hasVolume(service.volume)) {
+                        await this.dockerService.rmVolume(service.volume);
+                    }
+                    break;
+
+                case StorageType.FS:
+                    this.dbFs.rm(service.name, {recursive: true, force: true});
+                    break;
+            }
+        }
+
+        if(hasAdminData) {
+            await this.dockerService.rmVolume(PGADMIN_VOLUME);
+        }
+
+        this.fs.rm("", {recursive: true, force: true});
     }
 
     public async setDefault(name: string): Promise<void> {

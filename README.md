@@ -7,7 +7,19 @@
 [![License](https://img.shields.io/npm/l/@wocker/pgsql-plugin)](https://github.com/kearisp/wocker-pgsql-plugin/blob/master/LICENSE)
 
 [![npm total downloads](https://img.shields.io/npm/dt/@wocker/pgsql-plugin.svg)](https://www.npmjs.com/package/@wocker/pgsql-plugin)
-![Coverage](https://gist.githubusercontent.com/kearisp/f17f46c6332ea3bb043f27b0bddefa9f/raw/coverage-wocker-pgsql-plugin-latest.svg)
+[![Coverage](https://gist.githubusercontent.com/kearisp/f17f46c6332ea3bb043f27b0bddefa9f/raw/coverage-wocker-pgsql-plugin-latest.svg)](https://github.com/kearisp/wocker-pgsql-plugin/actions/workflows/publish-latest.yml)
+
+> ⚠️ **This plugin is deprecated.** It is replaced by the [db plugin](https://www.npmjs.com/package/@wocker/db-plugin) (provider `pgsql`). It still works, but it gets no new features or fixes.
+>
+> To migrate your PostgreSQL services:
+>
+> ```shell
+> ws plugin:install db
+> ws db:migrate --provider pgsql
+> ws plugin:remove pgsql
+> ```
+>
+> The migration copies only the configs: the containers and the data stay where they are and are shared with the db plugin. After it, don't run `ws pgsql:destroy` — it removes the data the migrated instance uses.
 
 ## Installation
 
