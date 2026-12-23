@@ -1,7 +1,7 @@
 {
     "name": "@wocker/pgsql-plugin",
     "type": "commonjs",
-    "version": "1.0.24",
+    "version": "1.0.25",
     "author": "Kris Papercut <krispcut@gmail.com>",
     "description": "PostgreSQL plugin for wocker",
     "license": "MIT",
@@ -32,8 +32,8 @@
         "make-coverage-badge": "make-coverage-badge"
     },
     "dependencies": {
-        "@wocker/core": "^1.0.25",
-        "@wocker/helpers": "^1.0.0",
+        "@wocker/core": "^1.2.0",
+        "@wocker/helpers": "^1.2.0",
         "@wocker/prompts": "^1.0.0",
         "cli-table3": "^0.6.5",
         "csv-parser": "^3.2.0",

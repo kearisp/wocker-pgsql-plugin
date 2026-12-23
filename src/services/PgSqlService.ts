@@ -1,12 +1,12 @@
 import {
     AppService,
-    FileSystem,
     Injectable,
     DockerService,
     PluginConfigService,
     ProxyService,
     LogService
 } from "@wocker/core";
+import {FileSystem} from "@wocker/helpers";
 import {promptInput, promptConfirm, promptSelect} from "@wocker/prompts";
 import {drizzle} from "drizzle-orm/node-postgres";
 import {drizzle as drizzleProxy} from "drizzle-orm/pg-proxy";
@@ -18,6 +18,7 @@ import {Config, AdminConfig} from "../makes/Config";
 import {Service, ServiceProps} from "../makes/Service";
 import {PgDatabaseTable} from "../table/PgDatabaseTable";
 import {StorageType} from "../types/StorageType";
+import {PGADMIN_VOLUME} from "../env";
 
 
 @Injectable()
@@ -745,7 +746,7 @@ export class PgSqlService {
                     ].join(";") + ";"
                 ],
                 volumes: [
-                    "wocker-pgadmin:/var/lib/pgadmin",
+                    `${PGADMIN_VOLUME}:/var/lib/pgadmin`,
                     `${this.fs.path("servers.json")}:/pgadmin4/servers.json`
                 ],
                 env: {
